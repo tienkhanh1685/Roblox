@@ -14,7 +14,6 @@ sg.Name = "FixedEliteGui"
 sg.ResetOnSpawn = false
 sg.Parent = player:WaitForChild("PlayerGui")
 
--- Toggle Button (Small and out of the way)
 local toggle = Instance.new("TextButton", sg)
 toggle.Size = UDim2.new(0, 100, 0, 35)
 toggle.Position = UDim2.new(0.02, 0, 0.2, 0)
@@ -24,9 +23,8 @@ toggle.TextColor3 = Color3.new(1, 1, 1)
 toggle.TextSize = 18
 Instance.new("UICorner", toggle)
 
--- Main Menu Frame
 local main = Instance.new("Frame", sg)
-main.Size = UDim2.new(0, 200, 0, 220) -- Set specific pixel size for stability
+main.Size = UDim2.new(0, 200, 0, 220)
 main.Position = UDim2.new(0.5, -100, 0.3, 0)
 main.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 main.BorderSizePixel = 0
@@ -35,16 +33,15 @@ main.Draggable = true
 main.Active = true
 Instance.new("UICorner", main)
 
--- UI List Layout (This organizes the buttons inside the box)
 local layout = Instance.new("UIListLayout", main)
 layout.Padding = UDim.new(0, 8)
 layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 layout.VerticalAlignment = Enum.VerticalAlignment.Center
 
--- 2. BUTTON FACTORY (Fixes the "Empty Box" issue)
+-- 2. BUTTON FACTORY
 local function createBtn(text, color)
 	local b = Instance.new("TextButton", main)
-	b.Size = UDim2.new(0.85, 0, 0, 45) -- Fixed height so they show up
+	b.Size = UDim2.new(0.85, 0, 0, 45)
 	b.BackgroundColor3 = color
 	b.Text = text
 	b.TextColor3 = Color3.new(1, 1, 1)
@@ -58,7 +55,16 @@ local setBtn = createBtn("SET POS", Color3.fromRGB(70, 70, 70))
 local speedBtn = createBtn("SPEED: 100", Color3.fromRGB(70, 70, 70))
 local goBtn = createBtn("START FLY", Color3.fromRGB(0, 150, 255))
 
--- 3. FUNCTIONALITY
+-- 3. RAGDOLL HELPER FUNCTION
+local function toggleRagdoll(char, active)
+	for _, v in pairs(char:GetDescendants()) do
+		if v:IsA("Motor6D") then
+			v.Enabled = not active
+		end
+	end
+end
+
+-- 4. FUNCTIONALITY
 toggle.MouseButton1Click:Connect(function() main.Visible = not main.Visible end)
 
 setBtn.MouseButton1Click:Connect(function()
@@ -93,23 +99,4 @@ goBtn.MouseButton1Click:Connect(function()
 	if root and hum then
 		moving = true
 		noclipActive = true
-		hum.PlatformStand = true
-		hum:ChangeState(Enum.HumanoidStateType.Physics)
-
-		local dist = (root.Position - targetPos).Magnitude
-		local tween = TweenService:Create(root, TweenInfo.new(dist/currentSpeed, Enum.EasingStyle.Linear), {CFrame = CFrame.new(targetPos)})
-		
-		goBtn.Text = "FLYING..."
-		goBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-		tween:Play()
-
-		tween.Completed:Connect(function()
-			noclipActive = false
-			hum.PlatformStand = false
-			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
-			moving = false
-			goBtn.Text = "START FLY"
-			goBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
-		end)
-	end
-end)
+		hum.PlatformStand =
