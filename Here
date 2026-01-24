@@ -1,0 +1,115 @@
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local player = Players.LocalPlayer
+local targetPos = nil
+local noclipActive = false
+local currentSpeed = 100
+local moving = false
+
+-- 1. CLEAN UI SETUP
+local sg = Instance.new("ScreenGui")
+sg.Name = "FixedEliteGui"
+sg.ResetOnSpawn = false
+sg.Parent = player:WaitForChild("PlayerGui")
+
+-- Toggle Button (Small and out of the way)
+local toggle = Instance.new("TextButton", sg)
+toggle.Size = UDim2.new(0, 100, 0, 35)
+toggle.Position = UDim2.new(0.02, 0, 0.2, 0)
+toggle.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+toggle.Text = "Menu"
+toggle.TextColor3 = Color3.new(1, 1, 1)
+toggle.TextSize = 18
+Instance.new("UICorner", toggle)
+
+-- Main Menu Frame
+local main = Instance.new("Frame", sg)
+main.Size = UDim2.new(0, 200, 0, 220) -- Set specific pixel size for stability
+main.Position = UDim2.new(0.5, -100, 0.3, 0)
+main.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+main.BorderSizePixel = 0
+main.Visible = true
+main.Draggable = true
+main.Active = true
+Instance.new("UICorner", main)
+
+-- UI List Layout (This organizes the buttons inside the box)
+local layout = Instance.new("UIListLayout", main)
+layout.Padding = UDim.new(0, 8)
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.VerticalAlignment = Enum.VerticalAlignment.Center
+
+-- 2. BUTTON FACTORY (Fixes the "Empty Box" issue)
+local function createBtn(text, color)
+	local b = Instance.new("TextButton", main)
+	b.Size = UDim2.new(0.85, 0, 0, 45) -- Fixed height so they show up
+	b.BackgroundColor3 = color
+	b.Text = text
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.GothamBold
+	b.TextScaled = true
+	Instance.new("UICorner", b)
+	return b
+end
+
+local setBtn = createBtn("SET POS", Color3.fromRGB(70, 70, 70))
+local speedBtn = createBtn("SPEED: 100", Color3.fromRGB(70, 70, 70))
+local goBtn = createBtn("START FLY", Color3.fromRGB(0, 150, 255))
+
+-- 3. FUNCTIONALITY
+toggle.MouseButton1Click:Connect(function() main.Visible = not main.Visible end)
+
+setBtn.MouseButton1Click:Connect(function()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		targetPos = root.Position
+		setBtn.Text = "POS SET!"
+		task.wait(1)
+		setBtn.Text = "SET POS"
+	end
+end)
+
+speedBtn.MouseButton1Click:Connect(function()
+	if currentSpeed == 100 then currentSpeed = 250 elseif currentSpeed == 250 then currentSpeed = 500 else currentSpeed = 100 end
+	speedBtn.Text = "SPEED: "..currentSpeed
+end)
+
+RunService.Stepped:Connect(function()
+	if noclipActive and player.Character then
+		for _, p in pairs(player.Character:GetDescendants()) do
+			if p:IsA("BasePart") then p.CanCollide = false end
+		end
+	end
+end)
+
+goBtn.MouseButton1Click:Connect(function()
+	if not targetPos or moving then return end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	
+	if root and hum then
+		moving = true
+		noclipActive = true
+		hum.PlatformStand = true
+		hum:ChangeState(Enum.HumanoidStateType.Physics)
+
+		local dist = (root.Position - targetPos).Magnitude
+		local tween = TweenService:Create(root, TweenInfo.new(dist/currentSpeed, Enum.EasingStyle.Linear), {CFrame = CFrame.new(targetPos)})
+		
+		goBtn.Text = "FLYING..."
+		goBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+		tween:Play()
+
+		tween.Completed:Connect(function()
+			noclipActive = false
+			hum.PlatformStand = false
+			hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+			moving = false
+			goBtn.Text = "START FLY"
+			goBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+		end)
+	end
+end)
